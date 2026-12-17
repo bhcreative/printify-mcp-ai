@@ -6,7 +6,14 @@ import { z } from "zod";
 import { PrintifyAPI } from "./printify-api.js";
 import { ReplicateClient } from "./replicate-client.js";
 import dotenv from "dotenv";
+import path from "path";
+import { fileURLToPath } from "url";
 // File system imports moved to service modules
+
+// MCP over stdio uses stdout for protocol messages only. Send any log output
+// to stderr so it cannot corrupt the stream Claude Desktop reads.
+console.log = (...args: unknown[]) => console.error(...args);
+console.info = (...args: unknown[]) => console.error(...args);
 
 // Export the main classes and types for use as a library
 export { PrintifyAPI, type PrintifyShop } from './printify-api.js';
@@ -20,8 +27,11 @@ export * from './services/printify-products.js';
 export * from './utils/error-handler.js';
 export * from './utils/file-utils.js';
 
-// Load environment variables from .env file
-dotenv.config();
+// Load environment variables from the .env file in the project folder
+// (one level above dist/), not from whatever folder the MCP client starts us in.
+// Variables already set by the client (e.g. "env" in claude_desktop_config.json) win.
+const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+dotenv.config({ path: path.join(projectRoot, ".env") });
 
 // Create an MCP server
 const server = new McpServer({
